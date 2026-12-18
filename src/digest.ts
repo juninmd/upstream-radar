@@ -1,4 +1,5 @@
 import { chatJson } from "./ai.ts";
+import { mapLimit } from "./concurrency.ts";
 import { env } from "./config/env.ts";
 import { marcarVisto, primeiraRodada } from "./db.ts";
 import { inventariar } from "./inventory.ts";
@@ -54,11 +55,10 @@ export async function radar(): Promise<void> {
   const lote = releases.slice(0, 20);
   // Só marca como vista depois da entrega: se o Telegram falhar, a próxima rodada reenvia.
   const marcarLote = () => { for (const r of lote) marcarVisto(r.uso.chave, r.tag); };
-  const analisados: (Release & { analise: Analise })[] = [];
-  for (const r of lote) {
-    const a = await analisar(r);
-    if (a.acao !== "ignorar" || r.majorNovo) analisados.push({ ...r, analise: a });
-  }
+  const resultados = await mapLimit(lote, 4, async (r) => ({ r, analise: await analisar(r) }));
+  const analisados: (Release & { analise: Analise })[] = resultados
+    .filter(({ r, analise }) => analise.acao !== "ignorar" || r.majorNovo)
+    .map(({ r, analise }) => ({ ...r, analise }));
   if (!analisados.length) {
     marcarLote();
     console.log(`[radar] ${releases.length} releases, nenhuma relevante`);

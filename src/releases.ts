@@ -1,4 +1,5 @@
 import { env } from "./config/env.ts";
+import { mapLimit } from "./concurrency.ts";
 import { jaVisto, repoCache, salvarRepo } from "./db.ts";
 import type { Uso } from "./inventory.ts";
 import { extractArticleFromHtml } from "@juninmd/digest-kit/core";
@@ -17,23 +18,23 @@ export type Release = {
 
 /** Resolve o repo GitHub do item (com cache) e busca releases inéditas. */
 export async function novidades(usos: Uso[]): Promise<Release[]> {
-  const out: Release[] = [];
-  for (const uso of usos) {
+  const porUso = await mapLimit(usos, 5, async (uso) => {
     let repo: string;
     try {
       repo = await resolverRepo(uso);
     } catch (err) {
       console.error(`[repo] ${uso.chave}:`, (err as Error).message);
-      continue;
+      return [];
     }
-    if (!repo) continue;
+    if (!repo) return [];
     try {
-      out.push(...(await buscarReleases(uso, repo)));
+      return await buscarReleases(uso, repo);
     } catch (err) {
       console.error(`[releases] ${repo}:`, (err as Error).message);
+      return [];
     }
-  }
-  return out.sort((a, b) => b.publicado.localeCompare(a.publicado));
+  });
+  return porUso.flat().sort((a, b) => b.publicado.localeCompare(a.publicado));
 }
 
 async function resolverRepo(uso: Uso): Promise<string> {
