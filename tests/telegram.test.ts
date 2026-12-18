@@ -39,4 +39,25 @@ describe("sendTelegram", () => {
       globalThis.fetch = salvo.fetch;
     }
   });
+
+  it("limita o envio com timeout para não travar o digest", async () => {
+    const { env } = await import("../src/config/env.ts");
+    const { sendTelegram } = await import("../src/telegram.ts");
+    const salvo = { token: env.telegramToken, ids: env.telegramChatIds, fetch: globalThis.fetch };
+    env.telegramToken = "t";
+    env.telegramChatIds = ["1"];
+    let recebeuSignal = false;
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      recebeuSignal = init?.signal instanceof AbortSignal;
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    try {
+      await sendTelegram("oi");
+      expect(recebeuSignal).toBe(true);
+    } finally {
+      env.telegramToken = salvo.token;
+      env.telegramChatIds = salvo.ids;
+      globalThis.fetch = salvo.fetch;
+    }
+  });
 });

@@ -48,6 +48,7 @@ function send(chatId: string, text: string, parseMode?: string): Promise<Respons
       ...(parseMode ? { parse_mode: parseMode } : {}),
       disable_web_page_preview: true,
     }),
+    signal: AbortSignal.timeout(20000),
   });
 }
 

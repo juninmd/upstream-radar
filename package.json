@@ -8,7 +8,7 @@
     "dev": "bun run src/index.ts --watchlist",
     "start": "bun run src/index.ts --loop",
     "radar": "bun run src/index.ts",
-    "test": "bun test",
+    "test": "bun test && bun run typecheck",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

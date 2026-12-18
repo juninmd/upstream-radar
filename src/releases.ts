@@ -144,7 +144,7 @@ export function releaseDoPacote(tag: string, uso: Pick<Uso, "tipo" | "nome">): b
 /** Limpa notas de release que possam conter HTML usando o parser do @juninmd/digest-kit. */
 export function cleanReleaseNotes(body: string): string {
   if (!body) return "";
-  if (body.includes("<html") || body.includes("<body") || body.includes("<div") || body.includes("<p>")) {
+  if (/<\/?(?:html|body|div|p|ul|ol|li|h[1-6]|table|thead|tbody|tr|td|th|a|pre|code|blockquote|span|strong|em|br|img|details|summary)\b[^>]*>/i.test(body)) {
     const extracted = extractArticleFromHtml(body);
     if (extracted?.contentMarkdown) {
       return extracted.contentMarkdown.slice(0, 3000);
