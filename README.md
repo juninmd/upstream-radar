@@ -35,6 +35,8 @@ WATCH_DIR ──► inventário (npm + actions) ──► top N por nº de repos
 
 O inventário é só leitura de disco, sem rede; a rede só entra depois que a watchlist existe. É por isso que `--watchlist` funciona offline, sem token e sem IA.
 
+As chamadas de rede rodam com concorrência limitada e preservam a ordem de entrada: até 5 dependências ao mesmo tempo em `releases.ts` e até 4 análises de IA em `digest.ts`.
+
 ## Requisitos
 
 - [Bun](https://bun.sh) — o projeto usa `bun:sqlite`, `Bun` como runtime e `bun test`. Node puro não roda.
@@ -71,7 +73,8 @@ bun start        # agenda pelo cron interno e fica em loop
 | `bun run dev` | `src/index.ts --watchlist`: imprime a watchlist, sem rede |
 | `bun run radar` | `src/index.ts`: uma rodada completa (inventário → releases → IA → Telegram) |
 | `bun start` | `src/index.ts --loop`: agenda `CRON_RADAR` com `node-cron` e fica vivo |
-| `bun test` | testes do saneamento de release notes |
+| `bun test` | roda a suíte de testes (`bun test`) |
+| `bun run test` | executa o script `test` do `package.json` (o mesmo chamado pelo CI) |
 | `bun run typecheck` | `tsc --noEmit` |
 
 Os argumentos são verificados em ordem: `--watchlist`, `--loop`, e **qualquer outra coisa** cai no modo "roda agora". Um `--help` não imprime ajuda — ele dispara uma rodada.
@@ -189,12 +192,13 @@ O cache de pacote→repo existe porque o registry quase nunca muda de ideia: uma
 
 ```bash
 bun test
+bun run test      # script test do package.json (usado no CI)
 bun run typecheck
 ```
 
-`tests/releases.test.ts` cobre o `cleanReleaseNotes`: notas em HTML viram Markdown limpo (via parser do `@juninmd/digest-kit`) e texto simples passa sem alteração. Não há teste do inventário, do digest nem do envio — essas partes dependem de disco, rede e Telegram, e são verificadas rodando `bun run dev` e `bun run radar`.
+A suíte cobre inventário e leitura de workflows (`tests/inventory.test.ts`), releases, notas HTML e resolução npm (`tests/releases.test.ts`), normalização da análise da IA (`tests/digest.test.ts`), radar e marcação pós-entrega (`tests/radar.test.ts`), split/envio do Telegram (`tests/telegram.test.ts`) e concorrência limitada (`tests/concurrency.test.ts`). Inventário usa diretório temporário; chamadas de rede e Telegram usam `fetch` falso; `radar` usa módulos mockados — dá para rodar `bun test` sem disco real, rede, token ou bot.
 
-Não existe workflow de CI neste repositório: nenhum arquivo em `.github/workflows/`.
+O workflow `.github/workflows/validate.yml` roda em `pull_request` e chama o reusable `juninmd/base-actions/.github/workflows/reusable-validate.yml@main` com o script `test` do `package.json`.
 
 ## Imagens
 
