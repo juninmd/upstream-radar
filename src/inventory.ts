@@ -84,9 +84,14 @@ function coletarNpm(
   } catch {
     return; // package.json quebrado não derruba o inventário
   }
+  if (!json || typeof json !== "object" || Array.isArray(json)) return;
+  const deps = (v: unknown) =>
+    v && typeof v === "object" && !Array.isArray(v)
+      ? (v as Record<string, string>)
+      : {};
   for (const [nome, versao] of Object.entries({
-    ...json.dependencies,
-    ...json.devDependencies,
+    ...deps(json.dependencies),
+    ...deps(json.devDependencies),
   })) {
     if (typeof versao !== "string" || /^(file|link|workspace|git)/.test(versao)) continue;
     registrar(contagem, `npm:${nome}`, "npm", nome, repo, versao);

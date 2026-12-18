@@ -23,6 +23,16 @@ describe("cleanReleaseNotes", () => {
     const text = "Fix #123 and update dependencies.";
     expect(cleanReleaseNotes(text)).toBe(text);
   });
+
+  it("converte HTML em maiúsculas e listas sem tag de bloco", () => {
+    const p = cleanReleaseNotes("<P>Hello <B>world</B></P>");
+    expect(p).toContain("Hello");
+    expect(p).not.toContain("<P>");
+    const ul = cleanReleaseNotes("<UL><LI>Fix A</LI><LI>Fix B</LI></UL>");
+    expect(ul).toContain("Fix A");
+    expect(ul).toContain("Fix B");
+    expect(ul).not.toContain("<LI>");
+  });
 });
 
 describe("repoDoNpm", () => {
